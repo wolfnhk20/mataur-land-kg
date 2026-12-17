@@ -1,0 +1,212 @@
+@prefix ont: <urn:heuro:ontology:> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<urn:heuro:ontology> a owl:Ontology ;
+    rdfs:label "Heuro Land Record and Study-Area Knowledge Ontology"@en ;
+    dcterms:description "Small OWL 2 ontology for the Heuro data-normalization challenge study area: Mataur village (118661), Sardhana tehsil (00732), Meerut district (138), Uttar Pradesh (09), primary parcel khasra 798. Instances live in ontology/heuro_kg.ttl and ontology/heuro_kg.jsonld."@en ;
+    dcterms:created "2026-12-17"^^xsd:date ;
+    dcterms:creator "Heuro data challenge submission" ;
+    owl:versionInfo "1.0.0" ;
+    skos:scopeNote "IRIs use the opaque urn:heuro: scheme because the submission has no permanent public namespace yet. Instance IRIs are urn:heuro:entity:{id}; ontology terms are urn:heuro:ontology:{Term}; reified edges are urn:heuro:edge:{EdgeId}. Anything unknown is recorded as a DataGap, never as a fabricated value."@en .
+
+# ======================================================================================
+# Classes
+# ======================================================================================
+ont:AdministrativeUnit a owl:Class ;
+    rdfs:label "Administrative unit"@en ;
+    rdfs:comment "An official administrative division with an official code kept as text (leading zeros preserved)."@en .
+
+ont:State a owl:Class ; rdfs:subClassOf ont:AdministrativeUnit ; rdfs:label "State"@en .
+ont:District a owl:Class ; rdfs:subClassOf ont:AdministrativeUnit ; rdfs:label "District"@en .
+ont:Tehsil a owl:Class ; rdfs:subClassOf ont:AdministrativeUnit ; rdfs:label "Tehsil"@en .
+ont:Village a owl:Class ; rdfs:subClassOf ont:AdministrativeUnit ; rdfs:label "Village"@en ;
+    rdfs:comment "Revenue village. Geometry is the verified centroid; the boundary polygon is unavailable (recorded as a DataGap), never invented."@en .
+
+ont:Parcel a owl:Class ;
+    rdfs:label "Parcel (khasra)"@en ;
+    rdfs:comment "A cadastral parcel identified by khasra number. In this submission one primary parcel (khasra 798) is modelled; its anchor point is the verified village centroid because the cadastral polygon was not retrievable."@en .
+
+ont:Owner a owl:Class ;
+    rdfs:label "Owner"@en ;
+    rdfs:comment "A recorded right-holder from the Khatauni. The class is declared for completeness but has zero instances because UP Bhulekh returned HTTP 503."@en .
+
+ont:Infrastructure a owl:Class ;
+    rdfs:label "Infrastructure"@en ;
+    rdfs:comment "A deduplicated physical infrastructure asset derived from OpenStreetMap features within 6 km of the Mataur centroid. Road refs are normalised (NH-58/NH334 -> NH-334, alias NH-58)."@en ;
+    skos:scopeNote "One asset can aggregate several OSM features (e.g. all carriageways of NH-334). Source feature ids are kept in the relational table infrastructure_feature."@en .
+
+ont:Road a owl:Class ; rdfs:subClassOf ont:Infrastructure ; rdfs:label "Road"@en .
+ont:RailwayStation a owl:Class ; rdfs:subClassOf ont:Infrastructure ; rdfs:label "Railway station"@en .
+ont:RailwayLine a owl:Class ; rdfs:subClassOf ont:Infrastructure ; rdfs:label "Railway line"@en .
+ont:WaterBody a owl:Class ; rdfs:subClassOf ont:Infrastructure ; rdfs:label "Water body / waterway"@en .
+ont:PowerSubstation a owl:Class ; rdfs:subClassOf ont:Infrastructure ; rdfs:label "Power substation"@en .
+ont:PowerLine a owl:Class ; rdfs:subClassOf ont:Infrastructure ; rdfs:label "Power transmission line"@en .
+
+ont:ClimateObservation a owl:Class ;
+    rdfs:label "Climate observation"@en ;
+    rdfs:comment "One daily NASA POWER point record (T2M, PRECTOTCORR, ALLSKY_SFC_SW_DWN) for the Mataur centroid. Only the 31 days of the brief's primary window (2026-10) are individual KG nodes."@en .
+ont:ClimateSummary a owl:Class ;
+    rdfs:label "Climate summary"@en ;
+    rdfs:comment "Aggregate statistics over the 396-day NASA POWER context window (2025-10-01..2026-10-31)."@en .
+
+ont:SatelliteScene a owl:Class ;
+    rdfs:label "Satellite scene tile"@en ;
+    rdfs:comment "A NASA GIBS WMTS reference tile (true colour or rendered NDVI 8-day composite). The rendered pixels are not calibrated measurements."@en .
+
+ont:DataGap a owl:Class ;
+    rdfs:label "Data gap"@en ;
+    rdfs:comment "An explicit, evidenced record of a source that could not supply a required value (HTTP status, attempted URL, observed response, impact, resolution)."@en .
+
+ont:ProvenanceRecord a owl:Class ;
+    rdfs:label "Provenance record"@en ;
+    rdfs:comment "Row-level audit trail (source, URL, access date, original value, normalised value, rule). Kept in the relational table provenance and exported to data/processed/provenance.csv."@en .
+
+# ======================================================================================
+# Object properties
+# ======================================================================================
+ont:partOf a owl:ObjectProperty, owl:TransitiveProperty ;
+    rdfs:label "part of"@en ;
+    rdfs:domain ont:AdministrativeUnit ;
+    rdfs:range ont:AdministrativeUnit ;
+    rdfs:comment "Child-to-parent administrative relation: District partOf State, Tehsil partOf District, Village partOf Tehsil."@en .
+
+ont:locatedIn a owl:ObjectProperty ;
+    rdfs:label "located in"@en ;
+    rdfs:domain ont:Parcel ;
+    rdfs:range ont:Village ;
+    rdfs:comment "The parcel's revenue village."@en .
+
+ont:hasOwner a owl:ObjectProperty ;
+    rdfs:label "has owner"@en ;
+    rdfs:domain ont:Parcel ;
+    rdfs:range ont:Owner ;
+    rdfs:comment "Recorded owner link. Declared for schema completeness; no instance is asserted because ownership data could not be retrieved."@en .
+
+ont:nearInfrastructure a owl:ObjectProperty ;
+    rdfs:label "near infrastructure"@en ;
+    rdfs:domain ont:Parcel ;
+    rdfs:range ont:Infrastructure ;
+    rdfs:comment "Proximity relation. distanceM on the reified edge is the PostGIS geodesic straight-line distance in metres from parcel.anchor to the nearest point of the asset geometry; approximate because the anchor is the village centroid."@en .
+
+ont:hasClimateObservation a owl:ObjectProperty ;
+    rdfs:label "has climate observation"@en ;
+    rdfs:domain ont:Parcel ;
+    rdfs:range ont:ClimateObservation ;
+    rdfs:comment "Links the parcel (as study-area proxy) to each daily NASA POWER record of the primary window."@en .
+
+ont:hasClimateSummary a owl:ObjectProperty ;
+    rdfs:label "has climate summary"@en ;
+    rdfs:domain ont:Parcel ;
+    rdfs:range ont:ClimateSummary .
+
+ont:hasSatelliteScene a owl:ObjectProperty ;
+    rdfs:label "has satellite scene"@en ;
+    rdfs:domain ont:Parcel ;
+    rdfs:range ont:SatelliteScene .
+
+ont:hasDataGap a owl:ObjectProperty ;
+    rdfs:label "has data gap"@en ;
+    rdfs:range ont:DataGap ;
+    rdfs:comment "Attaches an evidenced gap to the affected resource (Parcel or Village)."@en .
+
+# ======================================================================================
+# Datatype properties - identifiers and parcel / admin attributes
+# ======================================================================================
+ont:stateCode a owl:DatatypeProperty ; rdfs:label "state code"@en ; rdfs:domain ont:State ; rdfs:range xsd:string .
+ont:districtCode a owl:DatatypeProperty ; rdfs:label "district code"@en ; rdfs:domain ont:District ; rdfs:range xsd:string .
+ont:tehsilCode a owl:DatatypeProperty ; rdfs:label "tehsil code"@en ; rdfs:domain ont:Tehsil ; rdfs:range xsd:string .
+ont:villageCode a owl:DatatypeProperty ; rdfs:label "village code"@en ; rdfs:domain ont:Village ; rdfs:range xsd:string .
+ont:villageNameHi a owl:DatatypeProperty ; rdfs:label "village name (Devanagari)"@en ; rdfs:domain ont:Village ; rdfs:range xsd:string .
+ont:blockName a owl:DatatypeProperty ; rdfs:label "block name"@en ; rdfs:domain ont:Village ; rdfs:range xsd:string .
+ont:censusAreaHa a owl:DatatypeProperty ; rdfs:label "Census area (ha)"@en ; rdfs:domain ont:Village ; rdfs:range xsd:decimal ;
+    rdfs:comment "Village-level Census area in hectares; never used as the parcel area."@en .
+ont:centroidLat a owl:DatatypeProperty ; rdfs:label "centroid latitude"@en ; rdfs:domain ont:Village ; rdfs:range xsd:decimal .
+ont:centroidLon a owl:DatatypeProperty ; rdfs:label "centroid longitude"@en ; rdfs:domain ont:Village ; rdfs:range xsd:decimal .
+ont:boundaryStatus a owl:DatatypeProperty ; rdfs:label "boundary status"@en ; rdfs:domain ont:Village ; rdfs:range xsd:string .
+ont:geometryStatus a owl:DatatypeProperty ; rdfs:label "geometry status"@en ; rdfs:range xsd:string .
+ont:nameStatus a owl:DatatypeProperty ; rdfs:label "name status"@en ; rdfs:range xsd:string .
+ont:parcelId a owl:DatatypeProperty ; rdfs:label "parcel id"@en ; rdfs:domain ont:Parcel ; rdfs:range xsd:string .
+ont:khasraNo a owl:DatatypeProperty ; rdfs:label "khasra number"@en ; rdfs:domain ont:Parcel ; rdfs:range xsd:string .
+ont:khataNo a owl:DatatypeProperty ; rdfs:label "khata number"@en ; rdfs:domain ont:Parcel ; rdfs:range xsd:string .
+ont:khataStatus a owl:DatatypeProperty ; rdfs:label "khata status"@en ; rdfs:domain ont:Parcel ; rdfs:range xsd:string .
+ont:areaValue a owl:DatatypeProperty ; rdfs:label "recorded area value"@en ; rdfs:domain ont:Parcel ; rdfs:range xsd:decimal .
+ont:areaUnit a owl:DatatypeProperty ; rdfs:label "recorded area unit"@en ; rdfs:domain ont:Parcel ; rdfs:range xsd:string .
+ont:areaHa a owl:DatatypeProperty ; rdfs:label "area (ha, canonical)"@en ; rdfs:domain ont:Parcel ; rdfs:range xsd:decimal ;
+    rdfs:comment "Canonical area in hectares after applying area_unit_conversion factors."@en .
+ont:areaStatus a owl:DatatypeProperty ; rdfs:label "area status"@en ; rdfs:domain ont:Parcel ; rdfs:range xsd:string .
+ont:anchorLat a owl:DatatypeProperty ; rdfs:label "anchor latitude"@en ; rdfs:domain ont:Parcel ; rdfs:range xsd:decimal .
+ont:anchorLon a owl:DatatypeProperty ; rdfs:label "anchor longitude"@en ; rdfs:domain ont:Parcel ; rdfs:range xsd:decimal .
+ont:dataStatus a owl:DatatypeProperty ; rdfs:label "data status"@en ; rdfs:range xsd:string .
+ont:ownerName a owl:DatatypeProperty ; rdfs:label "owner name"@en ; rdfs:domain ont:Owner ; rdfs:range xsd:string .
+ont:ownerNameHi a owl:DatatypeProperty ; rdfs:label "owner name (Devanagari)"@en ; rdfs:domain ont:Owner ; rdfs:range xsd:string .
+ont:retrievalStatus a owl:DatatypeProperty ; rdfs:label "retrieval status"@en ; rdfs:range xsd:string .
+ont:share a owl:DatatypeProperty ; rdfs:label "ownership share"@en ; rdfs:range xsd:decimal .
+
+# ======================================================================================
+# Datatype properties - infrastructure
+# ======================================================================================
+ont:assetType a owl:DatatypeProperty ; rdfs:label "asset type"@en ; rdfs:domain ont:Infrastructure ; rdfs:range xsd:string .
+ont:assetClass a owl:DatatypeProperty ; rdfs:label "asset class"@en ; rdfs:domain ont:Infrastructure ; rdfs:range xsd:string .
+ont:nameHi a owl:DatatypeProperty ; rdfs:label "name (Devanagari)"@en ; rdfs:range xsd:string .
+ont:ref a owl:DatatypeProperty ; rdfs:label "raw source ref"@en ; rdfs:domain ont:Infrastructure ; rdfs:range xsd:string .
+ont:canonicalRef a owl:DatatypeProperty ; rdfs:label "canonical ref"@en ; rdfs:domain ont:Infrastructure ; rdfs:range xsd:string .
+ont:aliasRef a owl:DatatypeProperty ; rdfs:label "alias ref"@en ; rdfs:domain ont:Infrastructure ; rdfs:range xsd:string .
+ont:nSourceFeatures a owl:DatatypeProperty ; rdfs:label "number of source OSM features"@en ; rdfs:domain ont:Infrastructure ; rdfs:range xsd:integer .
+ont:geometryType a owl:DatatypeProperty ; rdfs:label "geometry type"@en ; rdfs:range xsd:string .
+ont:distanceM a owl:DatatypeProperty ; rdfs:label "distance (m)"@en ; rdfs:range xsd:decimal ;
+    rdfs:comment "Geodesic straight-line distance in metres from the parcel anchor (village centroid) to the nearest point of the geometry."@en .
+ont:distanceBasis a owl:DatatypeProperty ; rdfs:label "distance basis"@en ; rdfs:range xsd:string .
+ont:parcelGeometryStatus a owl:DatatypeProperty ; rdfs:label "parcel geometry status at measurement time"@en ; rdfs:range xsd:string .
+ont:attributes a owl:DatatypeProperty ; rdfs:label "source attributes (JSON)"@en ; rdfs:domain ont:Infrastructure ; rdfs:range xsd:string ;
+    rdfs:comment "Selected OSM tags (highway/railway/waterway/voltage/operator...) serialised as a JSON string."@en .
+
+# ======================================================================================
+# Datatype properties - climate and Earth observation
+# ======================================================================================
+ont:observationDate a owl:DatatypeProperty ; rdfs:label "observation date"@en ; rdfs:range xsd:date .
+ont:tempC a owl:DatatypeProperty ; rdfs:label "air temperature at 2 m (deg C)"@en ; rdfs:range xsd:decimal .
+ont:precipMm a owl:DatatypeProperty ; rdfs:label "precipitation (mm/day)"@en ; rdfs:range xsd:decimal .
+ont:solarMjM2Day a owl:DatatypeProperty ; rdfs:label "solar irradiance (MJ/m2/day, as delivered)"@en ; rdfs:range xsd:decimal .
+ont:solarKwhM2 a owl:DatatypeProperty ; rdfs:label "solar irradiance (kWh/m2/day, canonical = MJ/3.6)"@en ; rdfs:range xsd:decimal .
+ont:hadMissing a owl:DatatypeProperty ; rdfs:label "had missing/fill values"@en ; rdfs:range xsd:boolean .
+ont:source a owl:DatatypeProperty ; rdfs:label "source"@en ; rdfs:range xsd:string .
+ont:series a owl:DatatypeProperty ; rdfs:label "series"@en ; rdfs:range xsd:string .
+ont:firstDate a owl:DatatypeProperty ; rdfs:label "first date"@en ; rdfs:domain ont:ClimateSummary ; rdfs:range xsd:date .
+ont:lastDate a owl:DatatypeProperty ; rdfs:label "last date"@en ; rdfs:domain ont:ClimateSummary ; rdfs:range xsd:date .
+ont:nDays a owl:DatatypeProperty ; rdfs:label "number of days"@en ; rdfs:range xsd:integer .
+ont:avgTempC a owl:DatatypeProperty ; rdfs:label "average temperature (deg C)"@en ; rdfs:range xsd:decimal .
+ont:minTempC a owl:DatatypeProperty ; rdfs:label "minimum temperature (deg C)"@en ; rdfs:range xsd:decimal .
+ont:maxTempC a owl:DatatypeProperty ; rdfs:label "maximum temperature (deg C)"@en ; rdfs:range xsd:decimal .
+ont:totalPrecipMm a owl:DatatypeProperty ; rdfs:label "total precipitation (mm)"@en ; rdfs:range xsd:decimal .
+ont:avgDailyPrecipMm a owl:DatatypeProperty ; rdfs:label "average daily precipitation (mm)"@en ; rdfs:range xsd:decimal .
+ont:avgSolarMjM2Day a owl:DatatypeProperty ; rdfs:label "average solar irradiance (MJ/m2/day)"@en ; rdfs:range xsd:decimal .
+ont:avgSolarKwhM2Day a owl:DatatypeProperty ; rdfs:label "average solar irradiance (kWh/m2/day)"@en ; rdfs:range xsd:decimal .
+ont:daysWithMissingValues a owl:DatatypeProperty ; rdfs:label "days with missing values"@en ; rdfs:range xsd:integer .
+ont:layer a owl:DatatypeProperty ; rdfs:label "GIBS layer"@en ; rdfs:domain ont:SatelliteScene ; rdfs:range xsd:string .
+ont:product a owl:DatatypeProperty ; rdfs:label "product"@en ; rdfs:domain ont:SatelliteScene ; rdfs:range xsd:string .
+ont:tileMatrixSet a owl:DatatypeProperty ; rdfs:label "WMTS tile matrix set"@en ; rdfs:domain ont:SatelliteScene ; rdfs:range xsd:string .
+ont:zoom a owl:DatatypeProperty ; rdfs:label "WMTS zoom level"@en ; rdfs:domain ont:SatelliteScene ; rdfs:range xsd:integer .
+ont:tileRow a owl:DatatypeProperty ; rdfs:label "WMTS tile row"@en ; rdfs:domain ont:SatelliteScene ; rdfs:range xsd:integer .
+ont:tileCol a owl:DatatypeProperty ; rdfs:label "WMTS tile column"@en ; rdfs:domain ont:SatelliteScene ; rdfs:range xsd:integer .
+ont:imagePath a owl:DatatypeProperty ; rdfs:label "local image path"@en ; rdfs:domain ont:SatelliteScene ; rdfs:range xsd:string .
+ont:sourceUrl a owl:DatatypeProperty ; rdfs:label "source URL"@en ; rdfs:range xsd:string .
+ont:accessedDate a owl:DatatypeProperty ; rdfs:label "accessed date"@en ; rdfs:range xsd:date .
+ont:sha256 a owl:DatatypeProperty ; rdfs:label "SHA-256"@en ; rdfs:range xsd:string .
+ont:notes a owl:DatatypeProperty ; rdfs:label "notes"@en ; rdfs:range xsd:string .
+
+# ======================================================================================
+# Datatype properties - data gaps
+# ======================================================================================
+ont:dataset a owl:DatatypeProperty ; rdfs:label "dataset"@en ; rdfs:domain ont:DataGap ; rdfs:range xsd:string .
+ont:entity a owl:DatatypeProperty ; rdfs:label "entity affected"@en ; rdfs:domain ont:DataGap ; rdfs:range xsd:string .
+ont:field a owl:DatatypeProperty ; rdfs:label "field affected"@en ; rdfs:domain ont:DataGap ; rdfs:range xsd:string .
+ont:httpStatus a owl:DatatypeProperty ; rdfs:label "HTTP status"@en ; rdfs:domain ont:DataGap ; rdfs:range xsd:integer .
+ont:observed a owl:DatatypeProperty ; rdfs:label "observed evidence"@en ; rdfs:domain ont:DataGap ; rdfs:range xsd:string .
+ont:impact a owl:DatatypeProperty ; rdfs:label "impact"@en ; rdfs:domain ont:DataGap ; rdfs:range xsd:string .
+ont:resolution a owl:DatatypeProperty ; rdfs:label "resolution / mitigation"@en ; rdfs:domain ont:DataGap ; rdfs:range xsd:string .
+ont:attemptedUrl a owl:DatatypeProperty ; rdfs:label "attempted URL"@en ; rdfs:domain ont:DataGap ; rdfs:range xsd:string .

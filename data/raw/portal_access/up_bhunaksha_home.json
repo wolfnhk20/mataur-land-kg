@@ -1,0 +1,14 @@
+{
+  "key": "up_bhunaksha_home",
+  "dataset": "UP BhuNaksha",
+  "url": "https://upbhunaksha.gov.in/",
+  "method": "GET",
+  "purpose": "Cadastral map portal (parcel polygon geometry, adjoining khasra)",
+  "accessed_at_utc": "2026-12-17T12:55:48Z",
+  "http_status": 200,
+  "content_type": "text/html; charset=UTF-8",
+  "bytes": 61851,
+  "error": null,
+  "body_preview": "<!doctype html>\r\n<html lang=\"en\" data-beasties-container>\r\n<head><link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin>\r\n  <meta charset=\"utf-8\">\r\n  <title>Bhunaksha</title>\r\n  <base href=\"/\">\r\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\r\n  <style>@font-face{font-family:'Material Icons';font-style:normal;font-weight:400;src:url(https://fonts.gstatic.com/s/materialicons/v145/flUhRq6tzZclQEJ-Vdg-IuiaDsNc.woff2) format('woff2');}.material-icons{font-family:'Material Icons';font-weight:normal;font-style:normal;font-size:24px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;-webkit-font-feature-settings:'liga';-webkit-font-smoothing:antialiased;}</style>\r\n  \r\n<style>html,body{margin:0;padding:0;height:100%;overscroll-behavior:none;overflow-y:auto;overflow-x:hidden}app-root{display:flex;flex-direction:column;height:100%;min-height:100vh}:root{--portal-navy:#12356b;--portal-blue:#0d47a1;--portal-blue-hover:#0a3580;--portal-background:#f4f6f9;--portal-surface:#fff;--portal-tint:#eef3fb;--portal-text:#172b4d;--portal-muted:#4c607b;--portal-border:#dce3eb;--portal-radius:8px;--portal-gap:12px;--portal-shadow:0 2px 8px rgb(18 53 107 / 10%);--portal-font:system-ui, \"Nirmala UI\", \"Mangal\", sans-serif}html{--mat-sys-on-surface:initial}html{--mat-app-background-color:#fafafa;--mat-app-text-color:rgba(0, 0, 0, .87);--mat-app-elevation-shadow-level-0:0px 0px 0px 0px rgba(0, 0",
+  "outcome": "ok"
+}

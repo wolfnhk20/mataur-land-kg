@@ -1,0 +1,6 @@
+requests>=2.32
+psycopg[binary]>=3.2
+networkx>=3.3
+matplotlib>=3.9
+# optional, used only to validate the exported Turtle / JSON-LD:
+# rdflib>=7.0

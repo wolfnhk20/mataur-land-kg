@@ -1,0 +1,18 @@
+{
+  "ok": true,
+  "meta": {
+    "source": "OpenStreetMap API v0.6 /map",
+    "request_url": "https://api.openstreetmap.org/api/0.6/map?bbox=77.66,29.08,77.78,29.20",
+    "bbox_wgs84": "77.66,29.08,77.78,29.20",
+    "accessed_at_utc": "2026-12-17T12:55:22Z",
+    "http_status": 200,
+    "error": null,
+    "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+    "sha256": "59238a81b5242f5b9133c80f3f107a44079f5c1b88a7e88fe11079bcc2a8fe88",
+    "file": "osm_map_77.66_29.08_77.78_29.20.xml",
+    "bytes": 4301878,
+    "n_nodes": 18322,
+    "n_ways": 883,
+    "n_relations": 26
+  }
+}

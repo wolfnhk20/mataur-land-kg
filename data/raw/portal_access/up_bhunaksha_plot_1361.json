@@ -1,0 +1,14 @@
+{
+  "key": "up_bhunaksha_plot_1361",
+  "dataset": "UP BhuNaksha",
+  "url": "https://upbhunaksha.gov.in/bhunakshaserver/v1/khasramap/plot?bhucode=118661&id=1361",
+  "method": "POST",
+  "purpose": "Public plot/geometry API for khasra 1361",
+  "accessed_at_utc": "2026-12-17T12:55:50Z",
+  "http_status": 401,
+  "content_type": "application/json",
+  "bytes": 52,
+  "error": null,
+  "body_preview": "{\"error\": \"Missing or invalid Authorization header\"}",
+  "outcome": "http_401"
+}

@@ -1,0 +1,2 @@
+parcel_id,khasra_no,khasra_no_original,khata_no,khata_status,village_code,area_value,area_unit,area_ha,area_status,anchor_lat,anchor_lon,anchor_geometry_wkt,parcel_geometry_wkt,geometry_status,data_status,source_name,source_url
+P_118661_798,798,798,,unavailable,118661,,,,unavailable,29.137756,77.71622,POINT(77.71622 29.137756),,approximate_centroid_anchor,partial,Heuro challenge brief v2 - pre-verified study area,docs/Heuro Data Normalization & Knowledge Graph Challenge.pdf

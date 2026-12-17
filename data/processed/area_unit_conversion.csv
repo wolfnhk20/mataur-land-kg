@@ -1,0 +1,5 @@
+unit_code,symbol,factor_to_hectare,aliases,note
+hectare,ha,1.0,hectare; hectares; ha; हेक्टेयर,"Canonical unit. 1 ha = 10,000 m^2."
+sq_m,m^2,0.0001,sq_m; sqm; m2; square_metre; वर्ग मीटर,"1 m^2 = 0.0001 ha (divide by 10,000). Used by BhuNaksha/Bhulekh for small plots."
+bigha,bigha,0.252928,bigha; बीघा,UP kaccha bigha assumed = 2529.28 m^2. Local bigha sizes vary by district; only applied when a source explicitly states bigha.
+biswa,biswa,0.0126464,biswa,1/20 of a UP bigha = 126.464 m^2; applied only when a source explicitly states biswa.

@@ -1,0 +1,61 @@
+{
+  "tables": {
+    "area_unit_conversion": 4,
+    "state": 1,
+    "district": 1,
+    "tehsil": 1,
+    "village": 1,
+    "parcel": 1,
+    "owner": 0,
+    "parcel_owner": 0,
+    "provenance": 117,
+    "data_gap": 7,
+    "climate_observation": 427,
+    "satellite_scene": 2,
+    "infrastructure": 424,
+    "infrastructure_feature": 544,
+    "parcel_infrastructure": 424
+  },
+  "kg": {
+    "nodes": 470,
+    "edges": 469
+  },
+  "postgis": {
+    "version": "3.7.0"
+  },
+  "postgres": "PostgreSQL 18.0",
+  "distance_check": {
+    "max_abs_diff_m_vs_haversine": 23.288,
+    "avg_abs_diff_m": 7.3849
+  },
+  "orphan_features": 0,
+  "assets_without_distance": 0,
+  "kg_nodes_by_type": {
+    "ClimateObservation": 31,
+    "ClimateSummary": 1,
+    "DataGap": 7,
+    "District": 1,
+    "Parcel": 1,
+    "PowerLine": 5,
+    "PowerSubstation": 3,
+    "RailwayLine": 5,
+    "RailwayStation": 3,
+    "Road": 403,
+    "SatelliteScene": 2,
+    "State": 1,
+    "Tehsil": 1,
+    "Village": 1,
+    "WaterBody": 5
+  },
+  "kg_edges_by_predicate": {
+    "hasClimateObservation": 31,
+    "hasClimateSummary": 1,
+    "hasDataGap": 7,
+    "hasSatelliteScene": 2,
+    "locatedIn": 1,
+    "nearInfrastructure": 424,
+    "partOf": 3
+  },
+  "owners": 0,
+  "data_gaps": 7
+}

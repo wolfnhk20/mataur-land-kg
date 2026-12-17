@@ -1,0 +1,10 @@
+{
+  "source": "NASA GIBS WMTS capabilities",
+  "request_url": "https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/WMTSCapabilities.xml",
+  "accessed_at_utc": "2026-12-17T12:55:28Z",
+  "http_status": 200,
+  "file": "WMTSCapabilities.xml.gz",
+  "encoding": "gzip",
+  "sha256_uncompressed": "10c70344682974a9049540d89d9480fdcc37996fb50658af6f6ecdfa8fe7888e",
+  "bytes_uncompressed": 5949614
+}

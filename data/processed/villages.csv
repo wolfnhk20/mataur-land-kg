@@ -1,0 +1,2 @@
+village_code,village_name,village_name_hi,tehsil_code,district_code,state_code,block_name,centroid_lat,centroid_lon,census_area_ha,boundary_wkt,boundary_status,name_status,geometry_status
+118661,Mataur,मटौर,00732,138,09,Daurala,29.137756,77.71622,489.94,,unavailable_in_osm,verified_brief,verified_centroid

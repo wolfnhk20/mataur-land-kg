@@ -1,0 +1,14 @@
+{
+  "key": "nasa_appeears_api",
+  "dataset": "NASA AppEEARS",
+  "url": "https://appeears.earthdatacloud.nasa.gov/api/",
+  "method": "GET",
+  "purpose": "MODIS/Landsat land-cover and NDVI extraction (requires Earthdata Login token)",
+  "accessed_at_utc": "2026-12-17T12:55:51Z",
+  "http_status": 200,
+  "content_type": "text/html; charset=utf-8",
+  "bytes": 233772,
+  "error": null,
+  "body_preview": "<!doctype html>\n<html lang=en>\n   <head>\n      <meta charset=utf-8>\n      <meta name=viewport content=\"width=device-width, initial-scale=1, maximum-scale=1\">\n      <meta name=robots content=\"index, follow\">\n      <meta name=description content=\"AppEEARS API Documentation\">\n      <title>AppEEARS API Documentation</title>\n      <link rel=icon href=\"images/favicon.1b1b2272.ico\">\n      <link href=css/screen.944d3b8a.css rel=stylesheet media=screen>\n      <link href=css/print.2d384fdd.css rel=stylesheet media=print>\n      <link href=css/highlight-night-owl.6e1d3fbc.css rel=stylesheet media=screen,print>\n      <script src=js/all.5a58a399.js></script>\n   </head>\n   <body class=\"\" data-languages=\"[[&#34;shell&#34;,&#34;cURL&#34;],[&#34;python&#34;,&#34;Python 3&#34;],[&#34;r&#34;,&#34;R&#34;]]\">\n      <a href=# id=nav-button>\n         <span>MENU <img alt=navbar class=image-navbar src=images/navbar.56971fcd.png></span>\n      </a>\n      <div class=tocify-wrapper>\n         <img alt=logo class=image-logo src=images/logo.1b1b2272.png>\n         <div class=lang-selector>\n            <!-- TODO AA: Change this line in any new version -->\n            <a href=# data-language-name=\"shell\"> cURL </a>\n            <!-- TODO AA: Change this line in any new version -->\n            <a href=# data-language-name=\"python\"> Python 3 </a>\n            <!-- TODO AA: Change this line in any new version -->\n            <a href=# data-language-name=\"r\"> R </a>\n         </div>\n         <div class=search>\n       ",
+  "outcome": "ok"
+}

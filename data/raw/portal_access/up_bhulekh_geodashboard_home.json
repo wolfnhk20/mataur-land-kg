@@ -1,0 +1,14 @@
+{
+  "key": "up_bhulekh_geodashboard_home",
+  "dataset": "UP GeoDashboard",
+  "url": "https://upbhulekh.gov.in/GeoDashboard/",
+  "method": "GET",
+  "purpose": "GeoDashboard landing page",
+  "accessed_at_utc": "2026-12-17T12:55:47Z",
+  "http_status": 503,
+  "content_type": "text/html",
+  "bytes": 189,
+  "error": null,
+  "body_preview": "<HTML><HEAD>\n<TITLE>503 Service Unavailable</TITLE>\n</HEAD><BODY>\n<H1>Service Unavailable</H1>\nThis server is temporarily unable to service requests.\nError code: 95\n<P>\n<HR>\n</BODY></HTML>\n",
+  "outcome": "http_503"
+}

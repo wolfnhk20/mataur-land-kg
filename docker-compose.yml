@@ -1,0 +1,27 @@
+# Reproducible PostGIS database for the Heuro challenge.
+#   docker compose up -d
+#   cp .env.example .env
+#   python scripts/06_load_db.py      # applies sql/schema.sql (incl. CREATE EXTENSION postgis) and loads data
+#
+# The image is a standard PostGIS build; only generic PostGIS features are used (geography casts,
+# ST_Distance, ST_MakePoint, ST_MakeEnvelope, ST_GeomFromText, GIST indexes).
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    container_name: heuro-postgis
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: heuro
+      POSTGRES_DB: heuro
+    ports:
+      - "5433:5432"
+    volumes:
+      - heuro_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d heuro"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  heuro_pgdata:

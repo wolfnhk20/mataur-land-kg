@@ -1,0 +1,89 @@
+{
+  "generated_at": "2026-12-17",
+  "study_area": {
+    "state_code": "09",
+    "state_name": "Uttar Pradesh",
+    "district_code": "138",
+    "district_name": "Meerut",
+    "tehsil_code": "00732",
+    "tehsil_name": "Sardhana",
+    "village_code": "118661",
+    "village_name": "Mataur",
+    "village_name_hi": "मटौर",
+    "block_name": "Daurala",
+    "khasra_candidates": [
+      "798",
+      "800",
+      "1361"
+    ],
+    "primary_khasra": "798",
+    "centroid_lat": 29.137756,
+    "centroid_lon": 77.71622,
+    "census_area_ha": 489.94,
+    "census_area_km2": 4.9
+  },
+  "counts": {
+    "states": 1,
+    "districts": 1,
+    "tehsils": 1,
+    "villages": 1,
+    "parcels": 1,
+    "owners": 0,
+    "climate_observations": 427,
+    "satellite_scenes": 2,
+    "osm_features_total_in_bbox": 19231,
+    "osm_candidate_infrastructure_features": 544,
+    "osm_features_skipped_beyond_radius": 241,
+    "infrastructure_assets": 424,
+    "provenance_rows": 117,
+    "data_gaps": 7
+  },
+  "infrastructure_assets_by_type": {
+    "power_line": 5,
+    "power_substation": 3,
+    "railway_line": 5,
+    "railway_station": 3,
+    "road": 403,
+    "water_body": 5
+  },
+  "infrastructure_features_by_type": {
+    "power_line": 53,
+    "power_substation": 4,
+    "railway_line": 37,
+    "railway_station": 3,
+    "road": 415,
+    "water_body": 32
+  },
+  "power_summary": [
+    {
+      "window": "primary_2026-10",
+      "series": "primary_month",
+      "days": 31,
+      "missing_cells": 0,
+      "first": "20261001",
+      "last": "20261031"
+    },
+    {
+      "window": "context_2025-10_2026-10",
+      "series": "context_13m",
+      "days": 396,
+      "missing_cells": 0,
+      "first": "20251001",
+      "last": "20261031"
+    }
+  ],
+  "rules_applied": [
+    "Text: Unicode NFC, NBSP->space, collapse whitespace, trim",
+    "Identifiers: kept as text with leading zeros (state 09, district 138, tehsil 00732, village 118661)",
+    "Devanagari digits transliterated to ASCII; Devanagari village name retained in village_name_hi",
+    "Khasra: whitespace around '/' removed; leading zeros stripped per segment",
+    "Area: numeric parsed, unit canonicalized to hectare; sq_m->ha x0.0001, bigha->ha x0.252928 (UP), biswa->ha x0.0126464; parcel area unavailable and left NULL",
+    "Highway alias: NH-58 / NH 334 / NH334 -> canonical NH-334, alias NH-58 (per brief)",
+    "Road refs: SH* -> SH-*, MDR* -> MDR-*; unknown schemes whitespace/case normalized only",
+    "NASA POWER: fill_value -999.0 -> NULL; ALLSKY_SFC_SW_DWN MJ/m^2/day -> kWh/m^2/day (/3.6)",
+    "OSM: features filtered to <= 6 km of the verified centroid; parsed from OSM API XML",
+    "OSM dedup/grouping: features sharing a canonical ref (e.g. all NH-334 ways), name, or class are merged into one Infrastructure asset; feature-level rows retained",
+    "OSM distances: straight-line from verified centroid anchor (haversine in normalization, PostGIS ST_Distance on geography in DB)",
+    "Village boundary: absent in OSM -> left NULL, status unavailable_in_osm"
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "nodes": 470,
+  "edges": 469,
+  "files": [
+    "ontology/kg_nodes.csv",
+    "ontology/kg_edges.csv",
+    "ontology/heuro_kg.ttl",
+    "ontology/heuro_kg.jsonld",
+    "outputs/kg_parcel_798.png"
+  ],
+  "figure": {
+    "png": "outputs/kg_parcel_798.png",
+    "nodes_shown": 29,
+    "edges_shown": 28,
+    "infra_shown": [
+      "INF_SUBSTATION_MATAUR",
+      "INF_POWERLINE_400_KV",
+      "INF_ROAD_NH_334",
+      "INF_POWERLINE_220_KV",
+      "INF_RAIL_LINE_UNNAMED_RAIL",
+      "INF_POWERLINE_765_KV",
+      "INF_WATER_UNNAMED_DITCH",
+      "INF_RAIL_LINE_EASTERN_DEDICATED_FREIGHT_CORRIDOR",
+      "INF_POWERLINE_132_KV",
+      "INF_WATER_UNNAMED_DRAIN",
+      "INF_STATION_DAURALA",
+      "INF_ROAD_UNDERPASS",
+      "INF_ROAD_MDR_101W",
+      "INF_SUBSTATION_UNNAMED_132KV"
+    ],
+    "full_kg": {
+      "nodes": 470,
+      "edges": 469
+    }
+  }
+}

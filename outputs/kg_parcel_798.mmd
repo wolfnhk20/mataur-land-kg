@@ -1,0 +1,59 @@
+flowchart LR
+  %% Generated from heuro.kg_edge by scripts/08_answer_questions.py (Q6)
+  subgraph ADMIN["Administrative hierarchy"]
+    direction RL
+    STATE_09["State: Uttar Pradesh (09)"]
+    DISTRICT_138["District: Meerut (138)"]
+    TEHSIL_00732["Tehsil: Sardhana (00732)"]
+    VILLAGE_118661["Village: Mataur (118661)"]
+    P_118661_798["Parcel: Khasra 798 (P_118661_798)"]
+    P_118661_798 -->|"locatedIn"| VILLAGE_118661
+    VILLAGE_118661 -->|"partOf"| TEHSIL_00732
+    TEHSIL_00732 -->|"partOf"| DISTRICT_138
+    DISTRICT_138 -->|"partOf"| STATE_09
+  end
+  subgraph INFRA["Nearest named / classified infrastructure (subset of 424 nearInfrastructure edges)"]
+    direction TB
+    INF_SUBSTATION_MATAUR["Mataur — PowerSubstation"]
+    P_118661_798 -->|"nearInfrastructure · 66 m"| INF_SUBSTATION_MATAUR
+    INF_POWERLINE_400_KV["Power transmission line (400 kV) — PowerLine"]
+    P_118661_798 -->|"nearInfrastructure · 136 m"| INF_POWERLINE_400_KV
+    INF_ROAD_NH_334["NH-334 — Road (NH-334)"]
+    P_118661_798 -->|"nearInfrastructure · 245 m"| INF_ROAD_NH_334
+    INF_POWERLINE_220_KV["Power transmission line (220 kV) — PowerLine"]
+    P_118661_798 -->|"nearInfrastructure · 540 m"| INF_POWERLINE_220_KV
+    INF_RAIL_LINE_UNNAMED_RAIL["Unnamed railway line (rail) — RailwayLine"]
+    P_118661_798 -->|"nearInfrastructure · 612 m"| INF_RAIL_LINE_UNNAMED_RAIL
+    INF_POWERLINE_765_KV["Power transmission line (765 kV) — PowerLine"]
+    P_118661_798 -->|"nearInfrastructure · 678 m"| INF_POWERLINE_765_KV
+    INF_WATER_UNNAMED_DITCH["Unnamed ditch — WaterBody"]
+    P_118661_798 -->|"nearInfrastructure · 848 m"| INF_WATER_UNNAMED_DITCH
+    INF_RAIL_LINE_EASTERN_DEDICATED_FREIGHT_CORRIDOR["Eastern Dedicated Freight Corridor — RailwayLine (EDFC)"]
+    P_118661_798 -->|"nearInfrastructure · 904 m"| INF_RAIL_LINE_EASTERN_DEDICATED_FREIGHT_CORRIDOR
+    INF_POWERLINE_132_KV["Power transmission line (132 kV) — PowerLine"]
+    P_118661_798 -->|"nearInfrastructure · 1017 m"| INF_POWERLINE_132_KV
+    INF_WATER_UNNAMED_DRAIN["Unnamed drain — WaterBody"]
+    P_118661_798 -->|"nearInfrastructure · 1237 m"| INF_WATER_UNNAMED_DRAIN
+  end
+  GIBS_MODIS_Terra_CorrectedReflectance_TrueColor_2026_10_15["MODIS Terra Corrected Reflectance (True Color) (2026-10-15)"]
+  P_118661_798 -->|"hasSatelliteScene"| GIBS_MODIS_Terra_CorrectedReflectance_TrueColor_2026_10_15
+  GIBS_MODIS_Terra_NDVI_8Day_2026_10_16["MODIS Terra NDVI 8-day composite (2026-10-16)"]
+  P_118661_798 -->|"hasSatelliteScene"| GIBS_MODIS_Terra_NDVI_8Day_2026_10_16
+  CLIMATE_SUMMARY_CONTEXT_13M["ClimateSummary: NASA POWER 2025-10-01..2026-10-31"]
+  P_118661_798 -->|"hasClimateSummary"| CLIMATE_SUMMARY_CONTEXT_13M
+  COBS["31 × ClimateObservation (daily, 2026-10-01..2026-10-31)"]
+  P_118661_798 -.->|"hasClimateObservation × 31"| COBS
+  GAP_001["GAP_001: UP Bhulekh Khatauni (HTTP 503)"]
+  P_118661_798 -->|"hasDataGap"| GAP_001
+  GAP_002["GAP_002: UP GeoDashboard (HTTP 503)"]
+  VILLAGE_118661 -->|"hasDataGap"| GAP_002
+  GAP_003["GAP_003: UP BhuNaksha (HTTP 401)"]
+  P_118661_798 -->|"hasDataGap"| GAP_003
+  GAP_004["GAP_004: UP BhuNaksha (HTTP 401)"]
+  VILLAGE_118661 -->|"hasDataGap"| GAP_004
+  GAP_005["GAP_005: UP BhuNaksha (HTTP 401)"]
+  VILLAGE_118661 -->|"hasDataGap"| GAP_005
+  GAP_006["GAP_006: NASA AppEEARS (HTTP 200)"]
+  P_118661_798 -->|"hasDataGap"| GAP_006
+  GAP_007["GAP_007: OpenStreetMap (HTTP 200)"]
+  VILLAGE_118661 -->|"hasDataGap"| GAP_007

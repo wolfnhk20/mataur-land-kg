@@ -1,0 +1,52 @@
+{
+  "dataset": "NASA POWER daily point (community AG)",
+  "window": {
+    "name": "context_2025-10_2026-10",
+    "start": "20251001",
+    "end": "20261031"
+  },
+  "request_url": "https://power.larc.nasa.gov/api/temporal/daily/point",
+  "request_params": {
+    "parameters": "T2M,PRECTOTCORR,ALLSKY_SFC_SW_DWN",
+    "community": "AG",
+    "longitude": "77.71622",
+    "latitude": "29.137756",
+    "start": "20251001",
+    "end": "20261031",
+    "format": "JSON"
+  },
+  "accessed_at_utc": "2026-12-17T12:55:24Z",
+  "http_status": 200,
+  "error": null,
+  "file": "nasa_power_mataur_context_2025-10_2026-10.json",
+  "sha256": "6ff8d803751e9c8ec51f72611efd238d28f95435348732c2c0948447a0598d37",
+  "n_days": 396,
+  "first_date": "20251001",
+  "last_date": "20261031",
+  "parameters_returned": [
+    "ALLSKY_SFC_SW_DWN",
+    "PRECTOTCORR",
+    "T2M"
+  ],
+  "header": {
+    "title": "NASA/POWER Source Native Resolution Daily Data",
+    "api": {
+      "version": "v2.10.5",
+      "name": "POWER Daily API"
+    },
+    "sources": [
+      "MERRA2",
+      "SYN1DEG",
+      "FLASHFLUX"
+    ],
+    "fill_value": -999.0,
+    "time_standard": "LST",
+    "start": "20251001",
+    "end": "20261031"
+  },
+  "sentinel_counts_raw": {
+    "T2M": 0,
+    "PRECTOTCORR": 0,
+    "ALLSKY_SFC_SW_DWN": 0
+  }
+}
