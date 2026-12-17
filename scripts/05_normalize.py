@@ -157,9 +157,9 @@ villages = [
     }
 ]
 
-add_prov("Village", "118661", "village_name", BRIEF_SOURCE, BRIEF_URL, "à¤®à¤Ÿà¥Œà¤° / MATAUR", "Mataur",
+add_prov("Village", "118661", "village_name", BRIEF_SOURCE, BRIEF_URL, "मटौर / MATAUR", "Mataur",
          "Devanagari form kept in village_name_hi; canonical Latin name taken from the verified brief; NFC + whitespace normalized")
-add_prov("Village", "118661", "census_area_ha", BRIEF_SOURCE, BRIEF_URL, "489.94 hectares (4.90 kmÂ²)", "489.94",
+add_prov("Village", "118661", "census_area_ha", BRIEF_SOURCE, BRIEF_URL, "489.94 hectares (4.90 km²)", "489.94",
          "Village-level Census area kept in hectares (canonical area unit); NOT used as parcel area")
 add_prov("Village", "118661", "village_code", BRIEF_SOURCE, BRIEF_URL, "118661", "118661",
          "Official Bhulekh/LGD/Census village code from the verified brief; kept as text to preserve leading zeros elsewhere")
@@ -331,7 +331,7 @@ def parse_power_window(name: str, series: str, id_prefix: str) -> dict:
                     return "Unit conversion: NASA POWER returns MJ/m^2/day; divided by 3.6 to kWh/m^2/day (1 kWh = 3.6 MJ)"
                 if p == "PRECTOTCORR":
                     return "Kept as reported (mm/day); no unit change"
-                return "Kept as reported (Â°C); no unit change"
+                return "Kept as reported (°C); no unit change"
 
             add_prov("ClimateObservation", obs_id, "temp_c", "NASA POWER", request_url, raw["T2M"], "" if t2m is None else t2m, rule_for("T2M", t2m is None))
             add_prov("ClimateObservation", obs_id, "precip_mm", "NASA POWER", request_url, raw["PRECTOTCORR"], "" if precip is None else precip, rule_for("PRECTOTCORR", precip is None))

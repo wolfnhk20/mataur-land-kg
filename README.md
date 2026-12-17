@@ -175,9 +175,11 @@ psql -h localhost -p 5433 -U postgres -d heuro -f sql/queries/q3_admin.sql
 | **NASA GIBS WMTS** (`gibs.earthdata.nasa.gov/wmts/epsg4326/best`) | Capabilities XML; `MODIS_Terra_CorrectedReflectance_TrueColor` 2026-10-15 (JPG); `MODIS_Terra_NDVI_8Day` 2026-10-16 (PNG); TMS `250m`, zoom 8, tile row 54 col 229 | **200 OK**; 5,949,614-byte capabilities; tiles 26,274 B and 158,588 B | `data/raw/gibs/*`, `scenes.json`, `WMTSCapabilities.xml.gz` (gzipped raw) |
 | **UP Bhulekh Khatauni** (`https://upbhulekh.gov.in/`) | Portal home page (owner, khata, khasra, recorded area) | **HTTP 503 Service Unavailable** (189-byte HTML error page, "Error code: 95") | `data/raw/portal_access/up_bhulekh_home.json` |
 | **UP GeoDashboard** (`/GeoDashboard/`, `/GeoDashboard/public_report?distCode=138&tehsilCode=00732`) | Official code / digitization status check | **HTTP 503** (same edge error page) | `up_bhulekh_geodashboard_home.json`, `up_bhulekh_geodashboard_report.json` |
-| **UP BhuNaksha** (`https://upbhunaksha.gov.in/`) | Portal home; plot API `POST /bhunakshaserver/v1/khasramap/plot?bhucode=118661&id=798` (also `800`, `1361`) | Home **200 OK** (Angular app, 61,851 B); plot API **HTTP 401** for all three khasras (`{"status":401,...}` 52 B) — requires an authenticated session; no login/captcha was bypassed | `up_bhunaksha_home.json`, `up_bhunaksha_plot_798/800/1361.json` |
+| **UP BhuNaksha** (`https://upbhunaksha.gov.in/`) | Portal home; plot API `POST /bhunakshaserver/v1/khasramap/plot?bhucode=118661&id=798` (also `800`, `1361`) | Home **200 OK** (Angular app, 61,851 B); plot API **HTTP 401** for all three khasras (body `{"error": "Missing or invalid Authorization header"}`, 52 B) — requires an authenticated session; no login/captcha was bypassed | `up_bhunaksha_home.json`, `up_bhunaksha_plot_798/800/1361.json` |
 | **NASA AppEEARS** (`https://appeears.earthdatacloud.nasa.gov/api/`) | API root probe for MODIS/Landsat land-cover, NDVI, elevation extraction | **HTTP 200 but HTML API documentation, not data** — requires an Earthdata Login token; not used | `nasa_appeears_api.json`. GIBS reference tiles are recorded instead as `SatelliteScene` entities; no numeric EO metrics fabricated. |
 | **Brief PDF** | Pre-verified study-area constants (codes, names, centroid, Census area, candidate khasras, highway alias rule) | Used for verified constants and marked as source in `provenance.csv` | `docs/Heuro Data Normalization & Knowledge Graph Challenge.pdf` |
+
+> **Portal status note:** The HTTP 503/401 outcomes above are the acquisition-time evidence archived on 2026-12-17 (12:55 UTC). A later live recheck on 2026-12-17 returned **HTTP 200** for the Bhulekh home page and GeoDashboard report page (GeoDashboard still displayed "Dashboard Unavailable"), while the BhuNaksha plot API still returned **HTTP 401**. The archived evidence is retained unchanged.
 
 Attribution: OpenStreetMap data © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0).
 NASA POWER and NASA GIBS are public NASA services (acknowledge NASA POWER / GIBS per their usage policies).
@@ -282,7 +284,8 @@ Full details: [`ontology/ontology.md`](ontology/ontology.md).
   notable / non-road assets within 2 km of the anchor in the PNG and the 10 nearest in the Mermaid diagram, 2 scenes,
   climate summary, all 7 gaps); the caption states exactly what is not drawn.
 - **Validation**: `rdflib 7.6.0` parsed all three RDF files — ontology 385 triples, `heuro_kg.ttl` 7,507 triples,
-  `heuro_kg.jsonld` 7,507 triples (identical count). Every `ont:` type/predicate used by instances is declared in the
+  `heuro_kg.jsonld` 7,507 triples (the same RDF graph; JSON-LD preserves the `@en`/`@hi` language tags and
+  `xsd:decimal`/`xsd:date` literal typing present in Turtle). Every `ont:` type/predicate used by instances is declared in the
   ontology; only `rdf:Statement` is a built-in.
 
 ---
@@ -328,7 +331,7 @@ Full details: [`ontology/ontology.md`](ontology/ontology.md).
 
 In line with the brief ("AI tools are allowed during the learning process; meaningful use must be disclosed"):
 
-- **Tool used**: an AI coding assistant (OpenCode agent, model *DeepSeek V4.1 Flash*) was used interactively to:
+- **Tool used**: an AI coding assistant (OpenCode agent, model *DeepSeek V4.1 Flash 1214 Free*) was used interactively to:
   explore candidate public endpoints and diagnose failures (e.g. finding the OSM API as a working alternative when
   Overpass instances failed, identifying Bhulekh HTTP 503 / BhuNaksha HTTP 401 / AppEEARS login requirement, discovering
   that NASA POWER returns solar irradiance in MJ/m²/day and that GIBS needs a valid layer time value);
@@ -341,7 +344,8 @@ In line with the brief ("AI tools are allowed during the learning process; meani
   responsible for verifying the final submission, any portal access performed with their own credentials/browser, and the
   truthfulness of the disclosure and answers. The AI could not and did not bypass logins, captchas or admin restrictions.
 - **Reproducibility**: anyone can re-run steps 01–08 to regenerate every processed file, DB row, graph export and answer
-  without the AI; the pipeline and tests are deterministic given the archived raw files.
+  without the AI; the pipeline and tests are deterministic given the archived raw files (only the generation timestamps in
+  `outputs/answers.md` / `outputs/answers.json` vary).
 
 ---
 

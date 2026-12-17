@@ -80,6 +80,87 @@ def run_query(conn, path: Path) -> list[dict]:
         return [dict(r) for r in cur.fetchall()]
 
 
+def load_context(conn) -> dict[str, Any]:
+    """Load KG totals, admin labels/codes and gap/NH-334 details from SQL.
+
+    These values feed narrative prose and the Mermaid diagram so counts, labels and
+    status codes stay aligned with the live database instead of being hardcoded.
+    """
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("SELECT count(*) AS n FROM heuro.kg_node")
+        kg_nodes = cur.fetchone()["n"]
+        cur.execute("SELECT count(*) AS n FROM heuro.kg_edge")
+        kg_edges = cur.fetchone()["n"]
+        cur.execute("SELECT predicate, count(*) AS n FROM heuro.kg_edge GROUP BY predicate")
+        edges_by_pred = {r["predicate"]: r["n"] for r in cur.fetchall()}
+        cur.execute("SELECT node_type, count(*) AS n FROM heuro.kg_node GROUP BY node_type")
+        nodes_by_type = {r["node_type"]: r["n"] for r in cur.fetchall()}
+        cur.execute(
+            """
+            SELECT p.parcel_id, p.khasra_no,
+                   v.village_code, v.village_name, v.village_name_hi, v.block_name,
+                   t.tehsil_code, t.tehsil_name,
+                   d.district_code, d.district_name,
+                   s.state_code, s.state_name
+            FROM heuro.parcel p
+            JOIN heuro.village v ON v.village_code = p.village_code
+            JOIN heuro.tehsil t ON t.tehsil_code = v.tehsil_code
+            JOIN heuro.district d ON d.district_code = t.district_code
+            JOIN heuro.state s ON s.state_code = d.state_code
+            WHERE p.parcel_id = 'P_118661_798'
+            """
+        )
+        admin = cur.fetchone()
+        if admin is None:
+            raise RuntimeError("primary parcel/admin hierarchy not found in heuro schema")
+        cur.execute(
+            """
+            SELECT canonical_ref, alias_ref, n_source_features
+            FROM heuro.infrastructure
+            WHERE canonical_ref = 'NH-334'
+            ORDER BY asset_id
+            LIMIT 1
+            """
+        )
+        nh334 = cur.fetchone()
+        cur.execute(
+            """
+            SELECT gap_id, http_status
+            FROM heuro.data_gap
+            WHERE dataset = 'UP BhuNaksha'
+              AND related_entity_type = 'Parcel'
+              AND related_entity_id = %s
+            ORDER BY gap_id
+            LIMIT 1
+            """,
+            (admin["parcel_id"],),
+        )
+        bhu_gap = cur.fetchone()
+        cur.execute(
+            """
+            SELECT gap_id
+            FROM heuro.data_gap
+            WHERE dataset = 'OpenStreetMap'
+              AND related_entity_type = 'Village'
+              AND related_entity_id = %s
+            ORDER BY gap_id
+            LIMIT 1
+            """,
+            (admin["village_code"],),
+        )
+        boundary_gap = cur.fetchone()
+    return {
+        "kg_nodes": kg_nodes,
+        "kg_edges": kg_edges,
+        "kg_edges_by_predicate": edges_by_pred,
+        "kg_nodes_by_type": nodes_by_type,
+        "admin": admin,
+        "nh334": nh334,
+        "bhu_naksha_gap": bhu_gap,
+        "village_boundary_gap": boundary_gap,
+    }
+
+
 # ======================================================================================
 # Q1 - Owner
 # ======================================================================================
@@ -92,8 +173,9 @@ def answer_q1(rows: list[dict]) -> tuple[str, dict]:
         )
     else:
         md = "\n".join([
-            "**Not retrievable — owner unknown.** The dataset records **no owner** for khasra 798: the `owner` and "
-            f"`parcel_owner` tables contain **0 rows** for `{r['parcel_id']}` (`owner_count = 0`, `khata_no = NULL`, "
+            "**Not retrievable — owner unknown.** The dataset records **no owner** for khasra "
+            f"{r['khasra_no']}: the `owner` and `parcel_owner` tables contain **{r['owner_count']} owner link(s)** for "
+            f"`{r['parcel_id']}` (`owner_count = {r['owner_count']}`, `khata_no = {fmt(r['khata_no'])}`, "
             f"`khata_status = {r['khata_status']}`).",
             "",
             f"The authoritative source, **UP Bhulekh Khatauni**, returned **HTTP {r['gap_http_status']}** on "
@@ -112,10 +194,12 @@ def answer_q1(rows: list[dict]) -> tuple[str, dict]:
 # ======================================================================================
 # Q2 - Area
 # ======================================================================================
-def answer_q2(rows: list[dict]) -> tuple[str, dict]:
+def answer_q2(rows: list[dict], context: dict[str, Any]) -> tuple[str, dict]:
     r = rows[0]
     conv = r["conversion_reference"] or []
     lines: list[str] = []
+    bhu_status = (context.get("bhu_naksha_gap") or {}).get("http_status")
+    bhu_note = f"HTTP {bhu_status}" if bhu_status is not None else "unavailable"
     if r["area_ha"] is not None:
         lines.append(
             f"**Recorded area:** {fmt(r['area_value'])} {r['area_unit']} → **{fmt(r['area_ha'], 6)} ha** (normalized unit: hectare)."
@@ -123,7 +207,7 @@ def answer_q2(rows: list[dict]) -> tuple[str, dict]:
     else:
         lines += [
             "**Recorded area: not retrievable (`area_value = NULL`, `area_ha = NULL`).** UP Bhulekh Khatauni returned "
-            f"**HTTP {r['gap_http_status']}** on {r['gap_access_date']} (`{r['gap_attempted_url']}`), so the khasra 798 "
+            f"**HTTP {r['gap_http_status']}** on {r['gap_access_date']} (`{r['gap_attempted_url']}`), so the khasra {r['khasra_no']} "
             f"recorded area is unknown and recorded as gap **{r['gap_id']}**. No area value was invented.",
             "",
             "**Normalized unit (canonical): hectare (ha).** Every area column is stored twice where possible: the raw "
@@ -136,12 +220,12 @@ def answer_q2(rows: list[dict]) -> tuple[str, dict]:
             ),
             "",
             f"**Do not confuse with the village Census area:** Mataur village has a Census area of **{fmt(r['village_census_area_ha'])} ha** "
-            f"(≈ {fmt((r['village_census_area_ha'] or 0) / 100, 2)} km²). That is the whole village (118661), not parcel khasra 798, "
+            f"(≈ {fmt((r['village_census_area_ha'] or 0) / 100, 2)} km²). That is the whole village ({context['admin']['village_code']}), not parcel khasra {r['khasra_no']}, "
             "and is never substituted for the parcel area.",
             "",
             f"**Geometry status:** `{r['geometry_status']}` — the parcel is anchored at the verified village centroid "
             f"({STUDY_AREA['centroid_lat']} N, {STUDY_AREA['centroid_lon']} E) because the cadastral polygon is also unavailable "
-            "(BhuNaksha plot API HTTP 401).",
+            f"(BhuNaksha plot API {bhu_note}).",
         ]
     return "\n".join(lines), {"answer": "\n".join(lines), "rows": rows}
 
@@ -149,10 +233,13 @@ def answer_q2(rows: list[dict]) -> tuple[str, dict]:
 # ======================================================================================
 # Q3 - Administrative hierarchy
 # ======================================================================================
-def answer_q3(rows: list[dict]) -> tuple[str, dict]:
+def answer_q3(rows: list[dict], context: dict[str, Any]) -> tuple[str, dict]:
     r = rows[0]
+    admin = context["admin"]
+    boundary_gap = (context.get("village_boundary_gap") or {}).get("gap_id")
+    boundary_gap_note = f"`{boundary_gap}`" if boundary_gap else "a data gap"
     md = "\n".join([
-        f"Khasra `{STUDY_AREA['primary_khasra']}` (parcel `P_{STUDY_AREA['village_code']}_{STUDY_AREA['primary_khasra']}`, revenue village `{r['village_code']}`) "
+        f"Khasra `{admin['khasra_no']}` (parcel `{admin['parcel_id']}`, revenue village `{r['village_code']}`) "
         f"lies in **{r['village_name']}** village ({r['village_name_hi']}), **{r['tehsil_name']}** tehsil, **{r['district_name']}** district, "
         f"**{r['state_name']}** state. Block: **{r['block_name']}**.",
         "",
@@ -168,7 +255,7 @@ def answer_q3(rows: list[dict]) -> tuple[str, dict]:
         "",
         f"Verified centroid: **{fmt(r['centroid_lat'], 6)} N, {fmt(r['centroid_lon'], 6)} E** "
         f"(`name_status = {r['name_status']}`, `geometry_status = {r['geometry_status']}`, `boundary_status = {r['boundary_status']}`). "
-        "The village boundary polygon is unavailable in OSM and is recorded as `GAP_007`; no boundary was invented.",
+        f"The village boundary polygon is unavailable in OSM and is recorded as {boundary_gap_note}; no boundary was invented.",
     ])
     return md, {"answer": md, "rows": rows}
 
@@ -176,7 +263,7 @@ def answer_q3(rows: list[dict]) -> tuple[str, dict]:
 # ======================================================================================
 # Q4 - Nearby infrastructure
 # ======================================================================================
-def answer_q4(rows: list[dict]) -> tuple[str, dict]:
+def answer_q4(rows: list[dict], context: dict[str, Any]) -> tuple[str, dict]:
     nearest_by_type = [r for r in rows if r["rank_in_type"] == 1]
     nearest_by_type.sort(key=lambda r: r["distance_m"])
     notable = [
@@ -188,6 +275,20 @@ def answer_q4(rows: list[dict]) -> tuple[str, dict]:
     total_within = len(rows)
     nonroad = sum(1 for r in rows if r["asset_type"] != "road")
     roads = total_within - nonroad
+    nh334 = context.get("nh334")
+    if nh334:
+        nh_ref = nh334["canonical_ref"]
+        nh_alias = nh334["alias_ref"]
+        nh_note = (
+            f"Raw OSM refs are normalised: **{nh_ref}** is the canonical ref for the old "
+            f"**{nh_alias}** (alias `{nh_alias}` kept on the asset); `MDR101W` → `MDR-101W`; "
+            f"all {nh334['n_source_features']} {nh_ref} ways are merged into one asset; "
+        )
+    else:
+        nh_note = (
+            "Raw OSM refs are normalised: **NH-334** is the canonical ref for the old **NH-58** "
+            "(alias `NH-58` kept on the asset); `MDR101W` → `MDR-101W`; "
+        )
 
     lines = [
         "Distances are **approximate straight-line geodesic metres** computed in PostGIS as "
@@ -230,8 +331,7 @@ def answer_q4(rows: list[dict]) -> tuple[str, dict]:
         "",
         f"**Coverage:** {total_within} deduplicated assets lie within 3 km of the centroid anchor ({nonroad} non-road assets and "
         f"{roads} road assets; the road figure is dominated by unnamed residential/unclassified ways, which are kept in the "
-        "database and knowledge graph but not listed above). Raw OSM refs are normalised: **NH-334** is the canonical ref for the "
-        "old **NH-58** (alias `NH-58` kept on the asset); `MDR101W` → `MDR-101W`; all 7 NH-334 ways are merged into one asset; "
+        f"database and knowledge graph but not listed above). {nh_note}"
         "**EDFC** = Eastern Dedicated Freight Corridor. Distances for line/polygon assets are to the nearest geometry point.",
     ]
     return "\n".join(lines), {
@@ -253,18 +353,31 @@ def answer_q5(rows: list[dict]) -> tuple[str, dict]:
     months = doc["monthly_context"]
     scenes = doc["satellite_scenes"]
     eo_gaps = doc["eo_numeric_gaps"] or []
+    try:
+        primary_period = date.fromisoformat(str(pm["first_date"])).strftime("%B %Y")
+    except (TypeError, ValueError):
+        primary_period = "Primary window"
+    october_months = sum(
+        1 for m in months
+        if date.fromisoformat(str(m["month"])).month == 10
+    )
+    missing_days = pm["days_with_missing_values"] + cx["days_with_missing_values"]
+    if missing_days == 0:
+        missing_note = "none occurred in these windows: 0 days with missing values"
+    else:
+        missing_note = f"{missing_days} days with missing values were converted to NULL"
 
     lines = [
         "### NASA POWER daily climate data (point: 29.137756 N, 77.716220 E, community AG)",
         "",
-        "**Primary window — October 2026 (`primary_month`, 2026-10-01 to 2026-10-31, 31 days):**",
+        f"**Primary window — {primary_period} (`primary_month`, {pm['first_date']} to {pm['last_date']}, {pm['n_days']} days):**",
         "",
         md_table(
             ["metric", "value", "unit / note"],
             [
                 ["Mean temperature (T2M)", f"{fmt(pm['avg_temp_c'], 2)}", "°C — daily mean air temperature at 2 m"],
                 ["Min / max daily mean temperature", f"{fmt(pm['min_temp_c'], 2)} / {fmt(pm['max_temp_c'], 2)}", "°C"],
-                ["Total precipitation (PRECTOTCORR)", f"{fmt(pm['total_precip_mm'], 2)}", "mm (sum of 31 daily mm/day values)"],
+                ["Total precipitation (PRECTOTCORR)", f"{fmt(pm['total_precip_mm'], 2)}", f"mm (sum of {pm['n_days']} daily mm/day values)"],
                 ["Mean daily precipitation", f"{fmt(pm['avg_daily_precip_mm'], 2)}", "mm/day"],
                 ["Mean solar irradiance (ALLSKY_SFC_SW_DWN)", f"{fmt(pm['avg_solar_mj_m2_day'], 2)} MJ/m²/day = **{fmt(pm['avg_solar_kwh_m2_day'], 3)} kWh/m²/day**", "canonical kWh = MJ ÷ 3.6"],
                 ["Days with missing / fill values", f"{pm['days_with_missing_values']} of {pm['n_days']}", f"NASA POWER fill value {fmt(doc['sensor_fill_value'])} converted to NULL if present"],
@@ -279,8 +392,8 @@ def answer_q5(rows: list[dict]) -> tuple[str, dict]:
         f"mean temperature **{fmt(cx['avg_temp_c'], 2)} °C** (min {fmt(cx['min_temp_c'], 2)}, max {fmt(cx['max_temp_c'], 2)} °C); "
         f"total precipitation **{fmt(cx['total_precip_mm'], 2)} mm** (avg {fmt(cx['avg_daily_precip_mm'], 2)} mm/day); "
         f"mean solar irradiance **{fmt(cx['avg_solar_mj_m2_day'], 2)} MJ/m²/day = {fmt(cx['avg_solar_kwh_m2_day'], 3)} kWh/m²/day**; "
-        f"{cx['days_with_missing_values']} days with missing values. This is a 13-calendar-month / 396-day context window that "
-        "contains two Octobers, so its precipitation total is a 396-day total, **not** a calendar-year rainfall figure. "
+        f"{cx['days_with_missing_values']} days with missing values. This is a {len(months)}-calendar-month / {cx['n_days']}-day context window that "
+        f"contains {october_months} Octobers, so its precipitation total is a {cx['n_days']}-day total, **not** a calendar-year rainfall figure. "
         "The month-by-month breakdown shows the monsoon concentration:",
         "",
         md_table(
@@ -308,7 +421,7 @@ def answer_q5(rows: list[dict]) -> tuple[str, dict]:
             ],
         ),
         "",
-        "**Important limits (do not over-read these rasters):** the two files are NASA GIBS *rendered* tiles kept as reference "
+        f"**Important limits (do not over-read these rasters):** the {len(scenes)} files are NASA GIBS *rendered* tiles kept as reference "
         "imagery and scene metadata (layer, date, tile, bbox, SHA-256). The true-colour JPG is a daily corrected-reflectance "
         "picture; the NDVI PNG is a colour-mapped 8-day composite — neither is a calibrated per-pixel measurement, so **no numeric "
         "NDVI, land-cover class or elevation value is reported here**. Those numeric EO products come from NASA AppEEARS, which "
@@ -322,7 +435,7 @@ def answer_q5(rows: list[dict]) -> tuple[str, dict]:
         "",
         "**Unit normalisation applied:** NASA POWER delivers `ALLSKY_SFC_SW_DWN` in **MJ/m²/day** (not kWh/m²/day); every row is "
         "stored both as delivered (`solar_mj_m2_day`) and converted (`solar_kwh_m2 = solar_mj_m2_day ÷ 3.6`). Any `-999.0` fill "
-        "value from POWER is converted to SQL `NULL` (none occurred in these windows: 0 missing cells).",
+        f"value from POWER is converted to SQL `NULL` ({missing_note}).",
     ]
     return "\n".join(lines), {"answer": "\n".join(lines), "rows": rows, "climate_eo": doc}
 
@@ -341,22 +454,28 @@ def mermaid_label(s: str) -> str:
     return str(s).replace('"', "'").replace("\n", " ")
 
 
-def build_mermaid(rows: list[dict]) -> str:
+def build_mermaid(rows: list[dict], context: dict[str, Any]) -> str:
     by_pred: dict[str, list[dict]] = {}
     for r in rows:
         by_pred.setdefault(r["predicate"], []).append(r)
 
-    p = "P_118661_798"
+    admin = context["admin"]
+    p = admin["parcel_id"]
+    near_infra_total = context["kg_edges_by_predicate"].get("nearInfrastructure", 0)
     lines = ["flowchart LR", "  %% Generated from heuro.kg_edge by scripts/08_answer_questions.py (Q6)"]
     lines += [
         '  subgraph ADMIN["Administrative hierarchy"]',
         "    direction RL",
-        '    STATE_09["State: Uttar Pradesh (09)"]',
-        '    DISTRICT_138["District: Meerut (138)"]',
-        '    TEHSIL_00732["Tehsil: Sardhana (00732)"]',
-        '    VILLAGE_118661["Village: Mataur (118661)"]',
-        '    P_118661_798["Parcel: Khasra 798 (P_118661_798)"]',
     ]
+    admin_nodes = [
+        (f"STATE_{admin['state_code']}", f"State: {admin['state_name']} ({admin['state_code']})"),
+        (f"DISTRICT_{admin['district_code']}", f"District: {admin['district_name']} ({admin['district_code']})"),
+        (f"TEHSIL_{admin['tehsil_code']}", f"Tehsil: {admin['tehsil_name']} ({admin['tehsil_code']})"),
+        (f"VILLAGE_{admin['village_code']}", f"Village: {admin['village_name']} ({admin['village_code']})"),
+        (p, f"Parcel: Khasra {admin['khasra_no']} ({p})"),
+    ]
+    for node_id, label in admin_nodes:
+        lines.append(f'    {sanitize_mermaid_id(node_id)}["{mermaid_label(label)}"]')
     hierarchy_edges = [r for r in rows if r["predicate"] in ("partOf", "locatedIn")]
     for r in hierarchy_edges:
         lines.append(f'    {sanitize_mermaid_id(r["subject_id"])} -->|"{r["predicate"]}"| {sanitize_mermaid_id(r["object_id"])}')
@@ -373,7 +492,7 @@ def build_mermaid(rows: list[dict]) -> str:
         )
     ][:10]
     if infra:
-        lines.append('  subgraph INFRA["Nearest named / classified infrastructure (subset of 424 nearInfrastructure edges)"]')
+        lines.append(f'  subgraph INFRA["Nearest named / classified infrastructure (subset of {near_infra_total} nearInfrastructure edges)"]')
         lines.append("    direction TB")
         for r in infra:
             oid = sanitize_mermaid_id(r["object_id"])
@@ -391,11 +510,19 @@ def build_mermaid(rows: list[dict]) -> str:
         lines.append(f'  {sanitize_mermaid_id(r["subject_id"])} -->|"hasSatelliteScene"| {sid}')
     for r in by_pred.get("hasClimateSummary", []):
         sid = sanitize_mermaid_id(r["object_id"])
-        lines.append(f'  {sid}["ClimateSummary: NASA POWER 2025-10-01..2026-10-31"]')
+        sprops = r["object_properties"]
+        lines.append(f'  {sid}["ClimateSummary: NASA POWER {sprops.get("first_date", "")}..{sprops.get("last_date", "")}"]')
         lines.append(f'  {sanitize_mermaid_id(r["subject_id"])} -->|"hasClimateSummary"| {sid}')
-    n_obs = len(by_pred.get("hasClimateObservation", []))
+    obs_rows = by_pred.get("hasClimateObservation", [])
+    n_obs = len(obs_rows)
     if n_obs:
-        lines.append(f'  COBS["{n_obs} × ClimateObservation (daily, 2026-10-01..2026-10-31)"]')
+        obs_dates = [
+            str(r["object_properties"].get("observation_date"))
+            for r in obs_rows
+            if r["object_properties"].get("observation_date")
+        ]
+        obs_span = f"{min(obs_dates)}..{max(obs_dates)}" if obs_dates else ""
+        lines.append(f'  COBS["{n_obs} × ClimateObservation (daily, {obs_span})"]')
         lines.append(f'  {p} -.->|"hasClimateObservation × {n_obs}"| COBS')
     for r in by_pred.get("hasDataGap", []):
         gid = sanitize_mermaid_id(r["object_id"])
@@ -405,8 +532,12 @@ def build_mermaid(rows: list[dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def answer_q6(rows: list[dict]) -> tuple[str, dict, str]:
-    p = "P_118661_798"
+def answer_q6(rows: list[dict], context: dict[str, Any]) -> tuple[str, dict, str]:
+    admin = context["admin"]
+    p = admin["parcel_id"]
+    kg_nodes = context["kg_nodes"]
+    kg_edges = context["kg_edges"]
+    near_infra_total = context["kg_edges_by_predicate"].get("nearInfrastructure", 0)
     counts: dict[str, int] = {}
     for r in rows:
         counts[r["predicate"]] = counts.get(r["predicate"], 0) + 1
@@ -424,9 +555,26 @@ def answer_q6(rows: list[dict]) -> tuple[str, dict, str]:
     summary = [r for r in rows if r["predicate"] == "hasClimateSummary"]
     gaps = [r for r in rows if r["predicate"] == "hasDataGap"]
     obs = [r for r in rows if r["predicate"] == "hasClimateObservation"]
+    png_infra = [
+        r for r in infra
+        if r["edge_properties"].get("distance_m", 1e9) <= 2000
+        and (
+            r["object_type"] != "Road"
+            or r["object_label"] != "Unnamed road"
+            or r["object_properties"].get("canonical_ref")
+        )
+    ]
+    obs_dates = sorted(
+        str(r["object_properties"].get("observation_date"))
+        for r in obs
+        if r["object_properties"].get("observation_date")
+    )
+    obs_span = f"{obs_dates[0]}..{obs_dates[-1]}" if obs_dates else "dates unavailable"
+    owner_edges = counts.get("hasOwner", 0)
+    owner_note = "no assertion because owner unknown" if owner_edges == 0 else "assertion present"
 
     lines = [
-        "The materialised knowledge graph (`heuro.kg_node` / `heuro.kg_edge`) has **470 nodes and 469 edges** in total. "
+        f"The materialised knowledge graph (`heuro.kg_node` / `heuro.kg_edge`) has **{kg_nodes} nodes and {kg_edges} edges** in total. "
         f"`sql/queries/q6_relationship_graph.sql` returns the **{len(rows)}-edge parcel-centred neighbourhood** shown below "
         "(all edges touching the parcel, plus the upward `partOf` chain and village-level gaps).",
         "",
@@ -442,7 +590,7 @@ def answer_q6(rows: list[dict]) -> tuple[str, dict, str]:
                 ["hasSatelliteScene", "Parcel → SatelliteScene", counts.get("hasSatelliteScene", 0)],
                 ["hasDataGap", "Parcel / Village → DataGap", counts.get("hasDataGap", 0)],
                 ["hasClimateObservation", "Parcel → daily ClimateObservation", counts.get("hasClimateObservation", 0)],
-                ["hasOwner", "Parcel → Owner (declared in ontology, **no assertion** because owner unknown)", 0],
+                ["hasOwner", f"Parcel → Owner (declared in ontology, **{owner_note}**)", owner_edges],
             ],
         ),
         "",
@@ -453,7 +601,7 @@ def answer_q6(rows: list[dict]) -> tuple[str, dict, str]:
             [[f"{r['subject_label']} ({r['subject_id']})", r["predicate"], f"{r['object_label']} ({r['object_id']})"] for r in hierarchy],
         ),
         "",
-        "### Nearest named / classified infrastructure links (of 424 `nearInfrastructure` edges in the KG)",
+        f"### Nearest named / classified infrastructure links (of {near_infra_total} `nearInfrastructure` edges in the KG)",
         "",
         md_table(
             ["asset (KG node)", "KG class", "edge predicate + distance_m"],
@@ -481,19 +629,19 @@ def answer_q6(rows: list[dict]) -> tuple[str, dict, str]:
         ),
         "",
         f"**Daily climate observations:** {len(obs)} `hasClimateObservation` edges connect the parcel to each `ClimateObservation` "
-        "node for 2026-10-01..2026-10-31 (each node holds `temp_c`, `precip_mm`, `solar_mj_m2_day`, `solar_kwh_m2`, `had_missing`). "
-        "They are summarised in Q5 and collapsed to one node in the Mermaid diagram so the structure stays readable; all 31 nodes "
+        f"node for {obs_span} (each node holds `temp_c`, `precip_mm`, `solar_mj_m2_day`, `solar_kwh_m2`, `had_missing`). "
+        f"They are summarised in Q5 and collapsed to one node in the Mermaid diagram so the structure stays readable; all {len(obs)} nodes "
         "are present in `ontology/heuro_kg.ttl`, `ontology/heuro_kg.jsonld`, `ontology/kg_nodes.csv` and the PNG caption.",
         "",
         "### Relationship diagram (Mermaid; also in `outputs/kg_parcel_798.mmd`)",
         "",
     ]
-    mermaid = build_mermaid(rows)
+    mermaid = build_mermaid(rows, context)
     lines += ["```mermaid", mermaid.rstrip(), "```", ""]
     lines += [
-        "The full 470-node graph is exported as `ontology/heuro_kg.ttl` (Turtle), `ontology/heuro_kg.jsonld` (JSON-LD) and "
+        f"The full {kg_nodes}-node graph is exported as `ontology/heuro_kg.ttl` (Turtle), `ontology/heuro_kg.jsonld` (JSON-LD) and "
         "`ontology/kg_nodes.csv` / `ontology/kg_edges.csv`; `ontology/heuro_land_ontology.ttl` defines every class and property. "
-        "A readable parcel-centred picture showing hierarchy, the 14 nearest notable assets, scenes, climate summary and all 7 "
+        f"A readable parcel-centred picture showing hierarchy, the {len(png_infra)} nearest notable assets, {len(scenes)} scenes, climate summary and all {len(gaps)} "
         "gaps is `outputs/kg_parcel_798.png` (generated in step 07).",
     ]
     md = "\n".join(lines)
@@ -510,6 +658,7 @@ def main() -> int:
     md_sections: list[str] = []
 
     try:
+        context = load_context(conn)
         with conn.cursor() as cur:
             cur.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'heuro'")
             n_tables = cur.fetchone()[0]
@@ -523,15 +672,15 @@ def main() -> int:
             if qid == "Q1":
                 md, payload = answer_q1(rows)
             elif qid == "Q2":
-                md, payload = answer_q2(rows)
+                md, payload = answer_q2(rows, context)
             elif qid == "Q3":
-                md, payload = answer_q3(rows)
+                md, payload = answer_q3(rows, context)
             elif qid == "Q4":
-                md, payload = answer_q4(rows)
+                md, payload = answer_q4(rows, context)
             elif qid == "Q5":
                 md, payload = answer_q5(rows)
             elif qid == "Q6":
-                md, payload, mermaid = answer_q6(rows)
+                md, payload, mermaid = answer_q6(rows, context)
                 (OUTPUTS / "kg_parcel_798.mmd").write_text(mermaid, encoding="utf-8")
             payload = jsonable(payload)
             payload.update({"id": qid, "question": meta["question"], "query_file": f"sql/queries/{meta['file']}", "answer_markdown": md})
@@ -541,6 +690,11 @@ def main() -> int:
     finally:
         conn.close()
 
+    admin = context["admin"]
+    bhulekh_status = (results["Q1"]["rows"][0] if results["Q1"]["rows"] else {}).get("gap_http_status")
+    bhu_status = (context.get("bhu_naksha_gap") or {}).get("http_status")
+    bhulekh_status_txt = str(bhulekh_status) if bhulekh_status is not None else "unavailable"
+    bhu_status_txt = str(bhu_status) if bhu_status is not None else "unavailable"
     header = "\n".join([
         "# Heuro Data Normalization & Knowledge Graph Challenge — Answers",
         "",
@@ -548,10 +702,10 @@ def main() -> int:
         "`sql/queries/q1_owner.sql` … `sql/queries/q6_relationship_graph.sql` against the PostgreSQL/PostGIS `heuro` database "
         f"({n_tables} tables/views in schema `heuro`, {n_prov} provenance rows; loaded by `scripts/06_load_db.py` from `data/processed/`).",
         ">",
-        "> **Study area:** Mataur village (118661), Sardhana tehsil (00732), Meerut district (138), Uttar Pradesh (09); primary parcel: khasra 798.",
+        f"> **Study area:** {admin['village_name']} village ({admin['village_code']}), {admin['tehsil_name']} tehsil ({admin['tehsil_code']}), {admin['district_name']} district ({admin['district_code']}), {admin['state_name']} ({admin['state_code']}); primary parcel: khasra {admin['khasra_no']}.",
         ">",
-        "> **Read the gaps honestly:** UP Bhulekh returned HTTP 503 (no owner / khata / parcel area, no GeoDashboard confirmation), the UP BhuNaksha "
-        "plot API returned HTTP 401 (no cadastral polygon), and NASA AppEEARS requires Earthdata Login (no numeric NDVI/land-cover). "
+        f"> **Read the gaps honestly:** UP Bhulekh returned HTTP {bhulekh_status_txt} (no owner / khata / parcel area, no GeoDashboard confirmation), the UP BhuNaksha "
+        f"plot API returned HTTP {bhu_status_txt} (no cadastral polygon), and NASA AppEEARS requires Earthdata Login (no numeric NDVI/land-cover). "
         "Those values are marked unknown with evidence in `heuro.data_gap` / `data/processed/data_gaps.csv` — never invented. "
         "Where a value is an estimate or proxy (parcel anchor = village centroid; straight-line distances; region-representative NASA POWER point), "
         "it is labelled as such in the answer.",

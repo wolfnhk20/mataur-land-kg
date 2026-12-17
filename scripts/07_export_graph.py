@@ -5,7 +5,7 @@ Outputs
 ontology/kg_nodes.csv          every kg_node row (id, type, label, properties JSON)
 ontology/kg_edges.csv          every kg_edge row
 ontology/heuro_kg.ttl          instance data as RDF Turtle (reified edges when properties exist)
-ontology/heuro_kg.jsonld       the same graph as JSON-LD
+ontology/heuro_kg.jsonld       the same RDF graph as JSON-LD (typed/language literals preserved)
 outputs/kg_parcel_798.png      readable, parcel-centred visual of the KG (not all 470 nodes drawn)
 
 Run:  python scripts/07_export_graph.py
@@ -156,11 +156,24 @@ def export_ttl(nodes: list[dict], edges: list[dict]) -> None:
 # JSON-LD
 # ======================================================================================
 def jsonld_value(key: str, value: Any) -> Any:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return {"@value": repr(value), "@type": "xsd:decimal"}
     if isinstance(value, (dict, list)):
         return json.dumps(value, ensure_ascii=False, sort_keys=True)
-    if key in INT_KEYS and isinstance(value, str) and re.fullmatch(r"-?\d+", value):
-        return int(value)
+    s = str(value)
+    if key in DATE_KEYS and re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        return {"@value": s, "@type": "xsd:date"}
+    if key in INT_KEYS and re.fullmatch(r"-?\d+", s):
+        return int(s)
     return value
+
+
+def jsonld_lang_literal(value: str) -> dict[str, str]:
+    return {"@value": value, "@language": "hi" if has_devanagari(value) else "en"}
 
 
 def export_jsonld(nodes: list[dict], edges: list[dict]) -> None:
@@ -169,13 +182,14 @@ def export_jsonld(nodes: list[dict], edges: list[dict]) -> None:
         obj: "OrderedDict[str, Any]" = OrderedDict()
         obj["@id"] = f"heuro:{n['node_id']}"
         obj["@type"] = f"ont:{n['node_type']}"
-        obj["rdfs:label"] = n["label"]
+        obj["rdfs:label"] = jsonld_lang_literal(n["label"])
         for key, val in n["properties"].items():
             if val is None:
                 continue
             if key == "alt_name":
                 alts = [a.strip() for a in str(val).split(";") if a.strip()]
-                obj["skos:altLabel"] = alts[0] if len(alts) == 1 else alts
+                alt_literals = [jsonld_lang_literal(a) for a in alts]
+                obj["skos:altLabel"] = alt_literals[0] if len(alt_literals) == 1 else alt_literals
                 continue
             if key == "name_hi":
                 obj["ont:nameHi"] = val
@@ -236,7 +250,7 @@ def render_png(nodes: list[dict], edges: list[dict]) -> dict:
 
     # --- selection -------------------------------------------------------------------
     infra_edges = [e for e in edges if e["predicate"] == "nearInfrastructure"]
-    infra_edges.sort(key=lambda e: e["properties"]["distance_m"])
+    infra_edges.sort(key=lambda e: (e["properties"]["distance_m"], e["edge_id"]))
     chosen_infra: list[dict] = []
     for e in infra_edges:
         n = node_by_id[e["object_id"]]
@@ -271,15 +285,18 @@ def render_png(nodes: list[dict], edges: list[dict]) -> dict:
     # make sure hierarchy nodes flagged above are in the node set
     selected_nodes.update(["STATE_09", "DISTRICT_138", "TEHSIL_00732", "VILLAGE_118661", PARCEL_ID])
 
+    ordered_nodes = sorted(selected_nodes)
+    ordered_edges = sorted(selected_edges, key=lambda e: e["edge_id"])
+
     G = nx.Graph()
-    for nid in selected_nodes:
+    for nid in ordered_nodes:
         G.add_node(nid)
     edge_color_map = {
         "partOf": "#495057", "locatedIn": "#e8590c", "nearInfrastructure": "#4c6ef5",
         "hasSatelliteScene": "#7048e8", "hasClimateSummary": "#ae3ec9", "hasDataGap": "#e03131",
     }
     weight_map = {"partOf": 5.0, "locatedIn": 4.0, "hasSatelliteScene": 1.0, "hasClimateSummary": 1.2, "hasDataGap": 0.9, "nearInfrastructure": 0.8}
-    for e in selected_edges:
+    for e in ordered_edges:
         G.add_edge(e["subject_id"], e["object_id"], weight=weight_map.get(e["predicate"], 1.0), edge=e)
 
     pos = nx.spring_layout(G, seed=23, k=1.55, iterations=450, weight="weight")
@@ -289,7 +306,7 @@ def render_png(nodes: list[dict], edges: list[dict]) -> dict:
     fig.patch.set_facecolor("white")
 
     # edges first ---------------------------------------------------------------
-    for e in selected_edges:
+    for e in ordered_edges:
         x1, y1 = pos[e["subject_id"]]
         x2, y2 = pos[e["object_id"]]
         pred = e["predicate"]
@@ -319,7 +336,7 @@ def render_png(nodes: list[dict], edges: list[dict]) -> dict:
                         bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.75), zorder=4)
 
     # nodes ---------------------------------------------------------------------
-    for nid in selected_nodes:
+    for nid in ordered_nodes:
         n = node_by_id[nid]
         x, y = pos[nid]
         nt = n["node_type"]
@@ -374,12 +391,16 @@ def render_png(nodes: list[dict], edges: list[dict]) -> dict:
     fig.text(0.5, 0.985, "Heuro knowledge graph - parcel-centred view for khasra 798 (P_118661_798), Mataur",
              ha="center", va="top", fontsize=15.5, fontweight="bold", color="#111111")
     n_hidden_infra = len(infra_edges) - len(chosen_infra)
+    n_scenes_shown = sum(1 for nid in ordered_nodes if node_by_id[nid]["node_type"] == "SatelliteScene")
+    n_summary_shown = sum(1 for nid in ordered_nodes if node_by_id[nid]["node_type"] == "ClimateSummary")
+    n_gaps_shown = sum(1 for nid in ordered_nodes if node_by_id[nid]["node_type"] == "DataGap")
+    n_obs_total = sum(1 for n in nodes if n["node_type"] == "ClimateObservation")
     caption = (
         f"Full KG: {len(nodes)} nodes / {len(edges)} edges (heuro.kg_node, heuro.kg_edge). "
-        f"Shown: {len(selected_nodes)} nodes / {len(selected_edges)} edges - admin hierarchy, {len(chosen_infra)} infrastructure assets "
+        f"Shown: {len(ordered_nodes)} nodes / {len(ordered_edges)} edges - admin hierarchy, {len(chosen_infra)} infrastructure assets "
         f"(all non-road assets within 2 km + named/referenced roads within 2 km; edge labels = geodesic metres from the village-centroid anchor), "
-        f"2 SatelliteScene, 1 ClimateSummary and 7 DataGap nodes. "
-        f"Not drawn: 31 daily ClimateObservation nodes, {n_hidden_infra} other nearInfrastructure edges and their assets. "
+        f"{n_scenes_shown} SatelliteScene, {n_summary_shown} ClimateSummary and {n_gaps_shown} DataGap nodes. "
+        f"Not drawn: {n_obs_total} daily ClimateObservation nodes, {n_hidden_infra} other nearInfrastructure edges and their assets. "
         "Distances are straight-line and approximate (parcel polygon unavailable)."
     )
     fig.text(0.5, 0.012, caption, ha="center", va="bottom", fontsize=8.8, color="#495057", wrap=True)

@@ -115,5 +115,19 @@ class TestPower(unittest.TestCase):
         self.assertIsNone(mj_to_kwh(None))
 
 
+MOJIBAKE_TOKENS = ("Ã", "Â", "à¤", "à¥")
+
+
+class TestProcessedCsvEncoding(unittest.TestCase):
+    def test_no_mojibake_in_processed_csvs(self) -> None:
+        processed = ROOT / "data" / "processed"
+        csv_files = sorted(processed.glob("*.csv"))
+        self.assertTrue(csv_files, "no processed CSV files found")
+        for path in csv_files:
+            text = path.read_text(encoding="utf-8")
+            for token in MOJIBAKE_TOKENS:
+                self.assertNotIn(token, text, f"{path.name} contains mojibake token {token!r}")
+
+
 if __name__ == "__main__":
     unittest.main()

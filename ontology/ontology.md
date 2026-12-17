@@ -6,7 +6,7 @@ Files in this folder:
 | --- | --- |
 | `heuro_land_ontology.ttl` | OWL 2 ontology (TBox): 19 classes, 8 object properties, 77 datatype properties, with labels, domains, ranges and modelling notes (385 triples). |
 | `heuro_kg.ttl` | Instance data (ABox) as RDF Turtle: 470 nodes / 469 edges, 7,507 triples. |
-| `heuro_kg.jsonld` | The same graph as JSON-LD (`@context` + `@graph`, 7,507 triples when parsed). |
+| `heuro_kg.jsonld` | The same RDF graph as JSON-LD (`@context` + `@graph`, 7,507 triples when parsed). JSON-LD preserves the `@en`/`@hi` language tags and `xsd:decimal`/`xsd:date` literal typing present in Turtle; Turtle remains the canonical serialization. |
 | `kg_nodes.csv`, `kg_edges.csv` | Plain CSV mirrors of `heuro.kg_node` / `heuro.kg_edge` (properties as JSON strings). |
 
 IRI scheme (opaque `urn:` because the repo has no permanent public namespace yet):
